@@ -24,15 +24,9 @@ To play RTTTL online:
 Collection of 
 => https://1j01.github.io/rtttl.js/
 
-Toit regexp package:
-=> https://pkg.toit.io/package/github.com%2Ferikcorry%2Ftoit-dartino-regexp@v0.2.0
-
-Online RegExp tester:
-=> https://regex101.com/
 */
 
 import .pitch
-import dartino_regexp.regexp as re
 
 
 /**
@@ -45,7 +39,7 @@ class Tone_:
 
 
 /**
-The rtttl-player converts the RTTTL melody string into a Tone list. Regular expressions (=> dartino_regexp pkg) is used to analyse the music string. 
+The rtttl-player converts the RTTTL melody string into a Tone list. 
 */
 class rtttl-player:
 
@@ -91,24 +85,19 @@ class rtttl-player:
     if section.size != 3:
       throw "RTTTL error: 3 default specifications expected"
 
-    section.size.repeat:
-      match := (re.RegExp "([dob])=([0-9]+)?").first-matching section[it]
-      if match != null:
-        label := match[1]
-        value := match[2]
-
-        if label == "d":
-          default_["fraction"] = int.parse value
-
-        else if label == "o":
-          default_["octave"] = int.parse value
-
-        else if label == "b":
-          bpm := int.parse value
-          default_["whole-note-ms"] = 4*60*1000/bpm
-
-      else: 
-        throw "$match[0] contains unknown data"
+    section.do: | entry/string |
+      parts := entry.split "="
+      if parts.size != 2: throw "RTTTL error: '$entry' is not a default specification"
+      label := parts[0].trim
+      value := int.parse parts[1].trim
+      if label == "d":
+        default_["fraction"] = value
+      else if label == "o":
+        default_["octave"] = value
+      else if label == "b":
+        default_["whole-note-ms"] = 4*60*1000/value
+      else:
+        throw "RTTTL error: '$entry' contains unknown data"
 
 
   /**
@@ -119,34 +108,47 @@ class rtttl-player:
     if tone.size <= 1:
       throw "error RTTTL: tones expected"
 
-    tone.size.repeat:
-      match := (re.RegExp "(1|2|4|8|16|32|64)?([a-hp]#?)([.])?(4|5|6|7)?").first-matching tone[it]
-      if match == null:
-        throw "error: note $tones[it] unknown"
+    tone.do: tones_.add (parse-tone_ it.trim)
 
-      duration := default_["whole-note-ms"]
 
-      if match[1] != null:
-        duration /= int.parse match[1]
-      else:
-        duration /= default_["fraction"]
+  /**
+  Converts a single tone, like "8c#6.", into its pitch and duration.
+  It consists of the note length, the note, the octave and a dot. All but the note are optional.
+  The dot is accepted in front of the octave, too, as many melodies have it there.
+  */
+  parse-tone_ tone/string -> Tone_:
+    position := 0
 
-      if match[3] != null:
-        duration += duration/2
+    // Returns the number at the current position, or null if there is none.
+    parse-number := :
+      start := position
+      while position < tone.size and '0' <= tone[position] <= '9': position++
+      start == position ? null : int.parse tone[start..position]
 
-      octave := default_["octave"]
-      if match[4] != null:
-        octave = int.parse match[4]
+    parse-dot := :
+      is-dot := position < tone.size and tone[position] == '.'
+      if is-dot: position++
+      is-dot
 
-      note := match[2]
-      pitch := 0
-      if note != "p": 
-        if note == "h": note = "b"
-        note = "$note$octave"
-        pitch = PITCH[note]
+    fraction := parse-number.call or default_["fraction"]
 
-      tones_.add (Tone_ pitch duration)
+    start := position
+    if position < tone.size: position++
+    if position < tone.size and tone[position] == '#': position++
+    note := tone[start..position]
 
+    is-dotted := parse-dot.call
+    octave := parse-number.call or default_["octave"]
+    if parse-dot.call: is-dotted = true
+    if position != tone.size: throw "error: note $tone unknown"
+
+    duration := default_["whole-note-ms"] / fraction
+    if is-dotted: duration += duration/2
+
+    if note == "p": return Tone_ 0 duration
+    if note == "h": note = "b"
+    pitch := PITCH.get "$note$octave" --if-absent=: throw "error: note $tone unknown"
+    return Tone_ pitch duration
 
 
   /**
