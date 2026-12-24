@@ -4,7 +4,7 @@ The player converts a music string in "Ring Tone Text Transfer Language" code in
 Inspired by the idea of ​​reusing the piezo detectors contained in discarded smoke detectors, 
 the desire to play melodies arose. 
 
-The rtttl-player converts the RTTTL melody string into a Tone list. Regular expressions (=> dartino_regexp pkg) is used to analyse the music string. 
+The rtttl-player converts the RTTTL melody string into a Tone list. 
 
 A user defined tone player (lamdba function) is intented to control your own device.
 
@@ -53,6 +53,3 @@ To play RTTTL online: https://adamonsoon.github.io/rtttl-play/
 
 Collection of melodies: https://1j01.github.io/rtttl.js/
 
-Toit regexp package: https://pkg.toit.io/package/github.com%2Ferikcorry%2Ftoit-dartino-regexp@v0.2.0
-
-Online RegExp tester: https://regex101.com/
